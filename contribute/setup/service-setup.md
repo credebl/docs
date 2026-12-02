@@ -834,14 +834,15 @@ cd schema-file-server
 
 Copy `.env.demo` to `.env` and set the values:
 
-| Variable           | Description                                                                  |
-| ------------------ | ---------------------------------------------------------------------------- |
-| `APP_PORT`         | Port to listen on. Defaults to `4000`.                                       |
-| `JWT_TOKEN_SECRET` | **Base64-encoded** secret used to sign and verify the write token. Required. |
-| `ISSUER`           | `iss` claim of the generated token.                                          |
+| Variable           | Description                                                                                                                                  |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP_PORT`         | Port to listen on. Defaults to `4000`.                                                                                                       |
+| `JWT_TOKEN_SECRET` | **Base64-encoded** secret used to sign and verify the write token. Required, with no default. The server refuses to start if it is missing or a placeholder value. |
+| `ISSUER`           | `iss` claim of the generated token.                                                                                                          |
+| `PRINT_AUTH_TOKEN` | Set to `true` to print a write token in the start-up logs. Defaults to off. Do not enable it in shared or production environments.          |
 
 {% hint style="info" %}
-Generate a secret with `openssl rand -base64 32`.
+Generate a secret with `openssl rand -base64 32`. The server logs a warning if the decoded secret is shorter than 32 bytes.
 {% endhint %}
 
 #### Service Setup
@@ -879,11 +880,23 @@ bun run start
 
 #### Get the auth token
 
-On start-up the server prints a token that is allowed to create schemas:
+The server does not print a token on start-up. Generate one on demand with the secret from your `.env`:
 
 ```bash
-docker logs schema-file-server | grep "Auth Token:"
+docker exec schema-file-server bun scripts/token.ts
 ```
+
+Pass a lifetime in seconds to get an expiring token (for example one hour):
+
+```bash
+docker exec schema-file-server bun scripts/token.ts 3600
+```
+
+If you run with Bun instead of Docker, use `bun run token` (or `bun run token 3600`) from the repository directory.
+
+{% hint style="warning" %}
+For local debugging only, set `PRINT_AUTH_TOKEN=true` to print the token in the start-up logs (`docker logs schema-file-server | grep "Auth Token:"`).
+{% endhint %}
 
 #### Update .env and agent.env
 
