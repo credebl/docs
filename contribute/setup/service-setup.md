@@ -819,9 +819,11 @@ path "secret/metadata/credebl_*" {
 
 ### Schema File Server
 
+The schema file server hosts JSON-LD credential schemas for ledger-agnostic W3C credentials. The platform stores a schema with an authenticated `POST /schemas` and anyone can resolve the schema URL stored in a credential with a public `GET /schemas/<id>`. It is a small [Bun](https://bun.sh) service with no runtime dependencies. Schemas are stored as `schemas/<id>.json` files.
+
 #### Clone Repository
 
-Clone the platform repository from GitHub:
+Clone the schema file server repository from GitHub:
 
 ```sh
 git clone https://github.com/ayanworks/schema-file-server.git
@@ -830,16 +832,21 @@ cd schema-file-server
 
 #### Environment Variables
 
-To help you quick start, a `.env.demo` is already present at the root of the platform repository. To getting started, rename `.env.demo` to `.env`\
-\
-Please find `JWT_TOKEN_SECRET` in the `.env` file and replace its value with a base64-encoded JWT token.
+Copy `.env.demo` to `.env` and set the values:
+
+| Variable           | Description                                                                  |
+| ------------------ | ---------------------------------------------------------------------------- |
+| `APP_PORT`         | Port to listen on. Defaults to `4000`.                                       |
+| `JWT_TOKEN_SECRET` | **Base64-encoded** secret used to sign and verify the write token. Required. |
+| `ISSUER`           | `iss` claim of the generated token.                                          |
 
 {% hint style="info" %}
-Note: You can create JWT Token using the following command:\
-**node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"**
+Generate a secret with `openssl rand -base64 32`.
 {% endhint %}
 
 #### Service Setup
+
+**Option 1: Docker**
 
 1.  **Build the Docker Image**
 
@@ -849,15 +856,34 @@ Note: You can create JWT Token using the following command:\
 2.  **Run the Docker Container**
 
     ```bash
-    docker run -d --env-file .env -p 4000:4000 -v "$PWD/app/schemas:/app/schemas" --name schema-file-server schema-file-server
+    docker run -d --env-file .env -p 4000:4000 -v "$PWD/schemas:/app/schemas" --name schema-file-server schema-file-server
     ```
 
     * `-d`: Run container in detached mode
     * `--env-file .env`: Load environment variables from the `.env` file
     * `-p 4000:4000`: Map host port 4000 to container port 4000
-    * `-v "$PWD/app/schemas:/app/schemas"`: Mount the local `app/schemas` directory into the container
+    * `-v "$PWD/schemas:/app/schemas"`: Persist the stored schemas in the local `schemas` directory
     * `--name schema-file-server`: Assign a name to the container
     * `schema-file-server`: The name of the Docker image
+
+{% hint style="info" %}
+The container runs as the unprivileged user with uid/gid `1993`. Make sure the mounted `schemas` directory is writable by it (for example `chown 1993:1993 schemas`).
+{% endhint %}
+
+**Option 2: Run with Bun**
+
+```bash
+bun install
+bun run start
+```
+
+#### Get the auth token
+
+On start-up the server prints a token that is allowed to create schemas:
+
+```bash
+docker logs schema-file-server | grep "Auth Token:"
+```
 
 #### Update .env and agent.env
 
@@ -876,6 +902,10 @@ SERVER_URL='http://localhost:4000'
 FILE_SERVER_TOKEN=
 ```
 {% endcode %}
+
+{% hint style="info" %}
+`SCHEMA_FILE_SERVER_URL` must end with `/schemas/`. The platform appends the schema id to it.
+{% endhint %}
 
 ### Agent Setup
 
