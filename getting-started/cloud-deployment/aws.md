@@ -184,7 +184,7 @@ The following services and components will be provisioned:
     S3_BUCKET_ARN=<credo_env_file_bucket_ARN>
     ECS_SUBNET_ID=<subnet_ID_for_CREDO_service>
     FILESYSTEMID=<CREDO_EFS_ID>
-    AFJ_VERSION=ghcr.io/credebl/credo-controller:v2.3.3 <optional: specify different image; v2.3.3 is the version paired with platform v2.3.0>
+    AFJ_VERSION=ghcr.io/credebl/credo-controller:v2.3.4 <optional: specify different image; v2.3.4 is the version paired with platform v2.3.1 (use v2.3.3 with platform v2.3.0)>
     INBOUND_TG_ARN=<CREDO_inbound_target_group_ARN>
     ADMIN_TG_ARN=<CREDO_admin_target_group_ARN>
 

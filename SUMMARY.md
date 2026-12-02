@@ -47,6 +47,7 @@
 * [Glossary](references/glossary.md)
 * [Copyright & License](references/copyright-and-license.md)
 * [Releases](references/releases/README.md)
+  * [v.2.3.1](references/releases/v.2.3.1.md)
   * [v.2.3.0](references/releases/v.2.3.0.md)
   * [v.2.2.1](references/releases/v.2.2.1.md)
   * [v.2.2.0](references/releases/v.2.2.0.md)

@@ -924,10 +924,10 @@ FILE_SERVER_TOKEN=
 
 The Docker image built during this process is used to launch agents for new organizations on the CREDEBL platform.The Docker image name is set as an environment variable during the platform setup in a later step.
 
-Platform `v2.3.0` requires agent controller `v2.3.3`. Pin the image in the platform `.env`:
+Platform `v2.3.1` requires agent controller `v2.3.4` (platform `v2.3.0` uses `v2.3.3`). Pin the image in the platform `.env`:
 
 ```sh
-AFJ_VERSION=ghcr.io/credebl/credo-controller:v2.3.3
+AFJ_VERSION=ghcr.io/credebl/credo-controller:v2.3.4
 ```
 
 The `latest` tag tracks the latest production release of the controller, but pinning a tag keeps the agent and platform versions in step. The image name is still `credo-controller`.
