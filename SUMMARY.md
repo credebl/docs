@@ -15,6 +15,7 @@
   * [Platform](getting-started/local-deployment/platform.md)
   * [Studio](getting-started/local-deployment/studio.md)
   * [Mobile SDK](getting-started/local-deployment/mobile-sdk.md)
+  * [Observability with SigNoz](getting-started/local-deployment/observability-with-signoz.md)
 * [Cloud Deployment](getting-started/cloud-deployment/README.md)
   * [AWS](getting-started/cloud-deployment/aws.md)
 
