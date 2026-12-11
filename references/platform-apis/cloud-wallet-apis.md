@@ -28,6 +28,27 @@ The platform calls the agent's list endpoints without query parameters and retur
 
 Holder wallet resolution is scoped to the authenticated user.
 
+## Issuer trust on received credentials
+
+When the ecosystem enforces a DID issuer trust list, a credential can be correctly signed but come from an issuer the ecosystem does not recognise. The agent stores it and flags it instead of rejecting it, so the holder can decide.
+
+| Field                 | Values                              | Meaning                                                             |
+| --------------------- | ----------------------------------- | ------------------------------------------------------------------- |
+| `issuerTrust`         | `trusted` / `untrusted` / `unknown` | Result of the issuer check while receiving the credential.          |
+| `issuerTrustAccepted` | `true` / `false`                    | `true` for trusted issuers and for credentials the holder accepted. |
+| `issuerTrustPending`  | `true` / `false`                    | Not trusted (or unknown) and not accepted yet.                      |
+
+* Trusted issuers are accepted automatically.
+* `untrusted` and `unknown` credentials are pending. They are excluded from automatic presentation selection and cannot be presented until the holder accepts them.
+* Accept with `POST /openid4vc/holder/credential/accept-trust` (OID4VCI) or `POST /didcomm/credentials/{credentialRecordId}/accept-trust` (DIDComm); reject with the existing `DELETE` endpoints.
+* Paginated holder lists and DIDComm credential APIs/webhooks return the three fields. Non-paginated lists keep the state in the record `tags`.
+
+Wallet UIs should show "issuer not recognised" or "issuer could not be checked" rather than "invalid credential", and ask the holder explicitly. See Issuer trust for holders and Issuer trust governance.
+
+{% hint style="info" %}
+This is the agent controller contract. Confirm that your platform version forwards `issuerTrust`, `issuerTrustAccepted` and `issuerTrustPending`; otherwise read the credential tags on the agent record.
+{% endhint %}
+
 ## OpenID4VCI holder flow
 
 | Method and path                                | Purpose                            |
@@ -65,7 +86,7 @@ A holder can bind OID4VC credentials to a DID of its wallet, for example a `did:
 2. Create the DID with `POST /did`.
 3. Call `request-credential` with `holderDidUrl` (and optionally `bindingPolicy`).
 
-The issuer must advertise the DID method in `cryptographic_binding_methods_supported`; see [Holder binding methods](oid4vc-apis/holder-binding-methods.md).
+The issuer must advertise the DID method in `cryptographic_binding_methods_supported`; see Holder binding methods.
 
 ## Other changes in v2.3.0
 

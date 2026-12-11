@@ -43,6 +43,8 @@
   * [did:x509](references/agent-controller-apis/did-x509.md)
   * [KMS backends](references/agent-controller-apis/kms-backends.md)
   * [X.509 issuance and holder errors](references/agent-controller-apis/x.509-issuance-and-holder-errors.md)
+  * [Issuer trust for holders](references/agent-controller-apis/issuer-trust.md)
+* [Issuer trust governance](references/issuer-trust-governance.md)
 * [Status List Server](references/status-list-server.md)
 * [FAQs](references/faqs.md)
 * [Glossary](references/glossary.md)
