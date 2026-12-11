@@ -141,7 +141,7 @@ Use explicit buttons: **Accept credential** and **Reject and delete**. Do not de
 
 ### Integration
 
-* After OID4VCI `request-credential`, inspect `issuerTrust`, `issuerTrustAccepted` and `issuerTrustPending` on the returned credentials. For non-paginated lists, read the record `tags`.
+* The OID4VCI `request-credential` response returns stored records with the trust state in `tags` (`issuerTrust`, `issuerTrustAccepted`); `issuerTrustPending` is derived. A paginated list call adds the three fields at the top level.
 * DIDComm credential webhooks/websockets carry the same fields; use `issuerTrustPending` to trigger the holder prompt.
 * Accept with `POST /openid4vc/holder/credential/accept-trust` or `POST /didcomm/credentials/{credentialRecordId}/accept-trust`.
 * Reject with `DELETE /openid4vc/holder/credential` or `DELETE /didcomm/credentials/{credentialRecordId}`.
