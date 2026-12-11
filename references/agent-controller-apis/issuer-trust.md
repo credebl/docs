@@ -5,15 +5,15 @@ description: >-
 icon: list-check
 ---
 
-# Issuer trust for holders
+# DID issuer trust list
 
-A credential can have a valid signature and still come from an issuer the ecosystem does not recognise. The DID issuer trust list is the ecosystem's list of DIDs that may act as credential issuers. The agent enforces the list at verification and at receipt; the holder decides what to do with a credential from an issuer that is not on it.
+A credential can have a valid signature and still come from an issuer an ecosystem does not recognise. The DID issuer trust list is the ecosystem's list of DIDs that are allowed to act as credential issuers. The agent enforces the list; the ecosystem decides what is on it.
 
-For the governance side, who decides what and how issuers are added or removed, see Issuer trust governance.
+This page is the technical reference: configuration, trust-list formats, holder behaviour and APIs. For the governance side, who decides what and how issuers are added or removed, see [Issuer trust governance for ecosystems](../issuer-trust-governance.md).
 
-## What is checked
+### What is checked, and when
 
-Issuer trust is separate from signature and revocation:
+Three checks are independent:
 
 | Check               | Question                                                 | Controlled by                          |
 | ------------------- | -------------------------------------------------------- | -------------------------------------- |
@@ -21,9 +21,23 @@ Issuer trust is separate from signature and revocation:
 | Issuer trust        | Does the ecosystem recognise that issuer DID?            | `TRUST_LIST_DIDS_ENABLED` + trust list |
 | Revocation / status | Is the credential still valid?                           | Status list (separate feature)         |
 
-The list applies to DID-signed credentials: `ldp_vc` (VCDM 1.1 and 2.0), `ldp_vp` VCDM 2.0, `jwt_vc_json`, `vc+sd-jwt` and `dc+sd-jwt`. It does not apply to certificate-signed credentials (`x5c`, `did:x509`, mdoc), to DID-signed objects that are not credentials, to Bitstring status list credentials or to AnonCreds.
+Issuer trust says nothing about the claims inside a credential. It says the DID belongs to an entity the ecosystem recognises as an issuer. Revoking a credential, or removing an issuer, is a separate decision; see [Revocation and removal](../issuer-trust-governance.md#revocation-removal-and-suspension).
 
-## Configuration
+The list applies to DID-signed credentials:
+
+* `ldp_vc` VCDM 1.1 (Credo) and VCDM 2.0 (the controller's own verifier, which asks the same hook)
+* `ldp_vp` VCDM 2.0
+* `jwt_vc_json`
+* `vc+sd-jwt` and `dc+sd-jwt`
+
+It does not apply to:
+
+* certificate-signed credentials (`x5c`, `did:x509`, mdoc): the X.509 trust check is unchanged;
+* DID-signed objects that are not credentials (signed authorization requests, client attestations, issuer metadata);
+* Bitstring status list credentials;
+* AnonCreds credentials, which are trusted through their credential definition.
+
+### Turning it on
 
 | Variable                       | Meaning                                                                                                                |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
@@ -32,16 +46,22 @@ The list applies to DID-signed credentials: `ldp_vc` (VCDM 1.1 and 2.0), `ldp_vp
 | `TRUST_SERVICE_DID_VERIFY_URL` | ClientAuth only, required with the flag: the trust service's `POST /api/dids/verify`.                                  |
 | `ALLOW_TRUST_LIST_FALLBACK`    | `true` skips the DID check when the trust list can't be read, **outside production**.                                  |
 | `TRUST_LIST_HOLDER_POLICY`     | `prompt` (default): store an untrusted credential and let the holder accept/reject it. `reject`: refuse it at receipt. |
+| `TRUST_LIST_TIMEOUT_MS`        | Deadline for reading `TRUST_LIST_URL`; default `10000`. Also the fallback for `TRUST_SERVICE_TIMEOUT_MS`.              |
+| `TRUST_SERVICE_TIMEOUT_MS`     | Deadline shared by token acquisition and the trust-service match; defaults to `TRUST_LIST_TIMEOUT_MS`, then `10000`.   |
 
-The hook is registered on the agent and inherited by tenants. The list is read per credential check; there is no cache, so keep the endpoint fast and highly available.
+The hook is registered on the agent and inherited by its tenants, so a multi-tenant agent enforces the same policy for every tenant. The list is read per credential check; there is no cache. Keep the endpoint fast and highly available.
 
-Existing credentials are not re-evaluated. A credential stored before the flag was enabled has no trust tags and stays usable.
+Existing credentials are not re-evaluated. A credential stored before the flag was enabled has no trust tags and stays usable. Enabling the list changes what happens to credentials received from then on.
 
-## Trust list sources
+### Trust list sources
 
-### NoAuth: trust list JSON
+#### NoAuth: trust list JSON
 
-`TRUST_LIST_URL` may return the original certificate array or an object with DIDs:
+`TRUST_LIST_URL` may return either form:
+
+```json
+["-----BEGIN CERTIFICATE-----..."]
+```
 
 ```json
 {
@@ -50,20 +70,32 @@ Existing credentials are not re-evaluated. A credential stored before the flag w
 }
 ```
 
-* A DID URL is reduced to its DID, which is what Credo compares.
+The array form is the original certificate-only list; it still works for X.509. For DID trust the object form with a `dids` member is required.
+
+* A DID URL (with `#key-1`) is reduced to its DID, which is what Credo compares.
 * Entries that are not DIDs are ignored and logged.
 * `"dids": []` means trust no DID.
 * An object without `dids` is a configuration error when the flag is on: every DID is rejected and the reason is logged.
 
-### ClientAuth: trust service
+#### ClientAuth: trust service
 
-For each DID-signed credential the agent sends `POST TRUST_SERVICE_DID_VERIFY_URL` with `{ "did": "<issuer DID>", "tenantId": "<tenant id>" }` and the platform token, and trusts the issuer when the answer is `{ "verified": true }`. Register issuer DIDs with the trust service and keep them `active` for the organisation's ecosystem.
+For each DID-signed credential the agent sends `POST TRUST_SERVICE_DID_VERIFY_URL` with:
 
-`TRUST_SERVICE_TOKEN_URL` is the platform token endpoint, not Keycloak directly: the agent posts `{ "clientId": "...", "clientSecret": "..." }` and reads `data.access_token`. A dedicated agent uses the organisation's client and sends no `tenantId`; a multi-tenant agent uses the shared trust-service client and sends the tenant id without Credo's `tenant-` prefix. The trust service maps that id to an organisation, so the tenant must be mapped.
+```json
+{ "did": "<issuer DID>", "tenantId": "<tenant id>" }
+```
 
-## Verifier behaviour
+and the platform token, and trusts the issuer when the answer is `{ "verified": true }`. This is the `trust-service` 0.2.0 contract; register issuer DIDs there with `POST /api/dids` and keep them `active` for the organisation's ecosystem.
 
-Verification is always strict. A `trustedIssuers` list sent to `POST /agent/credential/verify` still takes precedence for that request.
+`TRUST_SERVICE_TOKEN_URL` is the platform token endpoint, not Keycloak directly: the agent posts `{ "clientId": "...", "clientSecret": "..." }` and reads `data.access_token` from the answer. With a dedicated agent the client id is the organisation's client; with a multi-tenant agent it is the shared trust-service client, whose tokens carry no organisation, so the service resolves the organisation from `tenantId`.
+
+* A dedicated agent sends no `tenantId`.
+* A tenant sends its id without Credo's `tenant-` prefix. The root context of a multi-tenant agent has no tenant id and cannot be verified; the agent fails before calling the trust service.
+* The trust service expects the tenant id to be mapped to an organisation (`org_agents."tenantId"` → `"orgId"`).
+
+### Verifier behaviour: always strict
+
+When the agent verifies a credential, as verifier or on `POST /agent/credential/verify`, the list is strict. A `trustedIssuers` list sent with the verify request still takes precedence for that request on VCDM 1.1 JSON-LD and JWT credentials. For VCDM 2.0 JSON-LD credentials that are verified by the controller's own verifier (no `DataIntegrityProof`), the endpoint rejects `trustedIssuers` instead of applying it, so the list cannot be overridden on that path.
 
 | Situation (flag on)                                     | Verified DID-signed credential               |
 | ------------------------------------------------------- | -------------------------------------------- |
@@ -76,11 +108,11 @@ Verification is always strict. A `trustedIssuers` list sent to `POST /agent/cred
 | Same, with `ALLOW_TRUST_LIST_FALLBACK=true`, production | rejected (`NODE_ENV` `PROD` or `PRODUCTION`) |
 | Flag off                                                | accepted, as before                          |
 
-Do not set the fallback in production: for DIDs there is nothing to fall back to, so skipping the check trusts every DID.
+The fallback is stricter than the X.509 one on purpose: for certificates it falls back to the agent's own trusted certificates, but for DIDs there is nothing to fall back to, so skipping the check would trust every DID. Do not set it in production.
 
-## Holder behaviour
+### Holder behaviour: store, flag, then prompt
 
-The credential signature is still verified. If it is valid but the issuer is not trusted, the wallet stores the credential and flags it instead of throwing it away.
+The signature of a received credential is still verified. If it is valid but the issuer is not trusted, the wallet does not throw the credential away. With `TRUST_LIST_HOLDER_POLICY=prompt` (the default) the credential is stored with the issuer trust state and the holder decides.
 
 | Issuer trust while receiving | Stored as | Usable for presentation       |
 | ---------------------------- | --------- | ----------------------------- |
@@ -88,44 +120,60 @@ The credential signature is still verified. If it is valid but the issuer is not
 | Not trusted                  | pending   | only after the holder accepts |
 | Cannot be checked            | pending   | only after the holder accepts |
 
-The state is recorded in the credential tags, and derived fields are exposed to wallet clients:
+The state is recorded in the credential tags:
 
-| Field                 | Values                              | Meaning                                                             |
+| Tag                   | Values                              | Meaning                                                             |
 | --------------------- | ----------------------------------- | ------------------------------------------------------------------- |
 | `issuerTrust`         | `trusted` / `untrusted` / `unknown` | Result of the check while receiving the credential.                 |
 | `issuerTrustAccepted` | `true` / `false`                    | `true` for trusted issuers and for credentials the holder accepted. |
-| `issuerTrustPending`  | `true` / `false`                    | Derived: not trusted (or unknown) and not accepted yet.             |
 
-Paginated holder credential lists add the three fields at the top level. DIDComm credential list/detail/form-data responses and DIDComm credential webhooks/websockets add the same fields. Non-paginated OID4VCI holder lists return the raw records, so the state is in `tags` only. The fields are omitted when the credential has no recorded state.
+`issuerTrustPending` is derived: `issuerTrust` is `untrusted` or `unknown` and `issuerTrustAccepted` is not `true`. Credentials without the tag (received before the feature, or formats without a DID issuer such as mdoc) are not pending.
 
-### Accept and reject
+#### Where the state is exposed
+
+Paginated holder credential lists add top-level fields:
+
+```json
+{
+  "issuerTrust": "untrusted",
+  "issuerTrustAccepted": false,
+  "issuerTrustPending": true
+}
+```
+
+The same fields are added to DIDComm credential list/detail/form-data responses and to DIDComm credential webhooks and websockets. Non-paginated OID4VCI holder lists return the raw records, so the state is in `tags` only. The fields are omitted when the credential has no recorded state.
+
+#### Accept and reject
 
 | Transport | Accept                                                                                       | Reject                                                                            |
 | --------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | OID4VCI   | `POST /openid4vc/holder/credential/accept-trust` with `{ "credentialType", "credentialId" }` | `DELETE /openid4vc/holder/credential` with `{ "credentialType", "credentialId" }` |
 | DIDComm   | `POST /didcomm/credentials/{credentialRecordId}/accept-trust`                                | `DELETE /didcomm/credentials/{credentialRecordId}`                                |
 
-`credentialType` is `sd-jwt-vc`, `mso_mdoc` or `w3c-vc`. Accepting marks the credential accepted and returns its trust summary. Rejecting deletes it. Accepting a DIDComm exchange accepts every credential it stored; rejecting deletes the exchange and its credentials. There is no un-accept; a holder who changes their mind rejects the credential and requests it again.
+`credentialType` is `sd-jwt-vc`, `mso_mdoc` or `w3c-vc`. Accepting marks the credential accepted and returns its trust summary. Rejecting deletes it. Accepting a DIDComm credential exchange accepts every credential it stored; rejecting deletes the exchange and the credentials it stored. There is no un-accept: a holder who changes their mind rejects the credential and requests it again.
 
-Pending credentials are excluded from automatic DCQL and Presentation Exchange selection, and explicit presentation is rejected until they are accepted. This applies to OpenID4VP holder flows and DIDComm proofs. Accepting a credential does not make a verifier trust its issuer; the verifier applies its own list.
+#### Presentation is gated
 
-Set `TRUST_LIST_HOLDER_POLICY=reject` to refuse untrusted credentials at receipt, as before. Verifiers are never affected by this setting.
+Pending credentials are excluded from automatic DCQL and Presentation Exchange selection. Presenting one explicitly is rejected until it is accepted. This applies to both the OpenID4VP holder flows and DIDComm proofs. Accepting a credential does not make a verifier trust its issuer: the verifier applies its own list.
 
-## Rollout
+Set `TRUST_LIST_HOLDER_POLICY=reject` to keep the previous behaviour: an untrusted credential fails at receipt and is not stored. Verifiers are never affected by this setting.
 
-1. Publish the trust list in the ecosystem's change process and keep a dated copy.
+### Rollout checklist
+
+1. Publish the trust list in the ecosystem's normal change process and keep a dated copy (see the governance guide).
 2. Enable `TRUST_LIST_DIDS_ENABLED=true` in a non-production agent with `TRUST_LIST_HOLDER_POLICY=prompt`.
-3. Issue one credential per supported format from a listed and an unlisted issuer. Listed issuers should verify, unlisted ones should be stored as `untrusted`, and an unreachable list should store `unknown` instead of rejecting.
+3. Issue one credential per supported format from a listed and an unlisted issuer. Check that listed issuers verify, unlisted ones are stored as `untrusted`, and an unreachable list stores `unknown` instead of rejecting.
 4. Check the holder APIs and webhooks return the trust fields, and that a pending credential cannot be presented.
-5. Deploy to production with `ALLOW_TRUST_LIST_FALLBACK` unset. Monitor the log for trust-list fetch failures and a rising number of `unknown` credentials.
-6. Choose the holder policy per ecosystem: `prompt` to let holders decide, `reject` to enforce the list at receipt.
+5. Deploy to production with `ALLOW_TRUST_LIST_FALLBACK` unset. Monitor the agent log for trust-list fetch failures and a rising number of `unknown` credentials.
+6. Decide the holder policy per ecosystem: `prompt` to let holders decide, `reject` to enforce the list at receipt.
 
-## Troubleshooting
+### Tests
 
-| Symptom                                              | Likely cause and fix                                                                                      |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Every DID is rejected and the log mentions no `dids` | The NoAuth list is the array form or has no `dids` member. Publish the object form.                       |
-| `unknown` for every credential                       | The trust list or trust service is unreachable, or the tenant is not mapped to an organisation.           |
-| A dedicated agent's DID is not verified              | The trust service resolves the organisation from the client token; check the client and the DID record.   |
-| Credentials from a tenant are not verified           | Check `org_agents."tenantId"` → `"orgId"` mapping and that the DID's status is `active`.                  |
-| A credential cannot be presented after acceptance    | It is accepted in a different tenant's wallet, or the verifier's own trust list does not include the DID. |
+`bun run test:did-trust-list` builds, then runs:
+
+* `e2e/did-trust-list/didTrustList.probe.mjs`: signs each format with Credo and verifies it under every trust list state, NoAuth and ClientAuth (against a stand-in for the trust service), in memory;
+* `e2e/did-trust-list/didTrustList.integration.test.ts`: starts a dedicated and a multi-tenant agent with `TRUST_LIST_DIDS_ENABLED=true` and signs and verifies over HTTP while the trust list changes.
+
+Unit tests: `src/utils/__tests__/trustList.test.ts`, `src/utils/__tests__/issuerTrust.test.ts` and `src/utils/__tests__/trustServiceMatch.test.ts`.
+
+The branch was also run against a real `trust-service` 0.2.0 (Keycloak-backed): a dedicated agent using the organisation's client and a tenant of a multi-tenant agent using the shared trust-service client. Both accepted only DIDs registered as active for their organisation's ecosystem, and rejected unregistered DIDs, inactive DIDs, and a tenant whose id was not mapped to an organisation.
