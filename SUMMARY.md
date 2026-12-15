@@ -37,6 +37,7 @@
   * [Credential revocation](references/platform-apis/credential-revocation.md)
   * [Cloud wallet APIs](references/platform-apis/cloud-wallet-apis.md)
   * [did:x509 and KMS backend](references/platform-apis/did-x509-and-kms-backend.md)
+  * [X.509 and did:x509](references/platform-apis/x509-and-did-x509.md)
 * [Agent Controller APIs](references/agent-controller-apis/README.md)
   * [Encrypted key import](references/agent-controller-apis/encrypted-key-import.md)
   * [Import did:web from an authority](references/agent-controller-apis/import-did-web-from-an-authority.md)

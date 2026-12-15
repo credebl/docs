@@ -15,7 +15,7 @@ The agent controller is the REST service that runs next to each CREDEBL agent (d
 * Issuer trust for holders - enforce the ecosystem DID issuer trust list and let holders accept or reject credentials from issuers the ecosystem does not recognise.
 
 {% hint style="warning" %}
-These pages describe agent controller `v2.3.3` and later, paired with platform `v2.3.0` and `v2.3.1` (agent controller `v2.3.4`). With an older agent, did:x509 import, encrypted key import and KMS backend reporting are not available.
+These pages describe agent controller `v2.3.4`, paired with platform `v2.3.1`. With an older agent, did:x509 import, encrypted key import and KMS backend reporting are not available.
 {% endhint %}
 
 {% hint style="info" %}
