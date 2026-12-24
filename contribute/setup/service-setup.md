@@ -94,7 +94,7 @@ sudo systemctl status postgresql
 {% tab title="Docker" %}
 ```sh
 # Pull the PostgreSQL Docker image:
-docker pull postgres
+docker pull postgres:18.7-alpine
 
 # Create a Docker volume to persist PostgreSQL data:
 docker volume create CREDEBL
@@ -124,7 +124,7 @@ GRANT ALL PRIVILEGES ON DATABASE credebl TO postgres;
 {% tab title="Docker" %}
 ```sh
 # Run the PostgreSQL Docker container:
-docker run --name CREDEBL -e POSTGRES_PASSWORD=postgres -d -p 5432:5432 -v CREDEBL:/var/lib/postgresql/data postgres
+docker run --name CREDEBL -e POSTGRES_PASSWORD=postgres -d -p 5432:5432 -v CREDEBL:/var/lib/postgresql/data postgres:18.7-alpine
 
 # Enter the container
 docker exec -it CREDEBL psql -U postgres
@@ -143,6 +143,8 @@ GRANT ALL PRIVILEGES ON DATABASE credebl TO postgres;
 ```
 {% endtab %}
 {% endtabs %}
+
+> **Note:** CREDEBL standardizes on `postgres:18.7-alpine` and PostgreSQL 18 clients (`psql 18`). Existing PostgreSQL 16 data volumes cannot be started directly by a PostgreSQL 18 server; back up with `pg_dumpall` and restore into a fresh volume, or run `pg_upgrade`, before upgrading an existing deployment.
 
 <details>
 
