@@ -395,6 +395,13 @@ SYS: {
            Provide the value in its encrypted form using CRYPTO_PRIVATE_KEY for credeblClient ID and secret
            CREDEBL_KEYCLOAK_MANAGEMENT_CLIENT_ID=
            CREDEBL_KEYCLOAK_MANAGEMENT_CLIENT_SECRET= 
+            
+           # API gateway JWT verification (see https://docs.credebl.id/docs/contribute/setup/service-setup#api-gateway-jwt-verification-v2.3.0)
+           JWT_TRUSTED_ISSUERS=https://KEYCLOAK_DOMAIN/realms/credebl-platform
+           KEYCLOAK_JWKS_URI=https://KEYCLOAK_DOMAIN/realms/credebl-platform/protocol/openid-connect/certs
+           KEYCLOAK_MANAGEMENT_ADEYA_CLIENT_ID=adeyaClient
+           JWT_AUDIENCE=account,realm-management,credeblClient,adminClient,adeyaClient
+           JWT_MOBILE_AUDIENCE=account,adeyaClient
            ```
     2.  **Start Seed Service**
 
