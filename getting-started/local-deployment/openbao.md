@@ -111,7 +111,7 @@ Put the values in a flat JSON file named `nats-seeds.json`. Restrict access to t
 Enter the root token printed by the provisioning script when prompted:
 
 ```bash
-read -rs -p "OpenBao root token: " BAO_ROOT_TOKEN
+printf 'OpenBao root token: '; read -rs BAO_ROOT_TOKEN
 echo
 docker exec -i -e BAO_TOKEN="$BAO_ROOT_TOKEN" openbao \
   bao kv patch secret/credebl_resend_api_key - < nats-seeds.json
