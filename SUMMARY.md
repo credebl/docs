@@ -60,6 +60,7 @@
   * [v.2.1.2](references/releases/v.2.1.2.md)
   * [v.2.1.1](references/releases/v.2.1.1.md)
   * [v.2.1.0](references/releases/v.2.1.0.md)
+  * [Compatibility matrix](references/releases/compatibility-matrix.md)
 
 ## Contribute
 
