@@ -54,6 +54,8 @@ Each key needs its own [import session](encrypted-key-import.md) (use `method: "
 * If `didDocument` is sent, it is compared with the published one. Set `allowUnresolvedDocument: true` to skip this (offline, air-gapped or private setups).
 * All envelopes are checked **before** any session is used, so a failed request can be retried with the same envelopes.
 
+The verification method `type` in the document decides which credentials the DID can sign, see [Signing keys and credential formats](signing-key-types.md).
+
 ## Re-import
 
 * Same document and same key binding again: fine (idempotent).

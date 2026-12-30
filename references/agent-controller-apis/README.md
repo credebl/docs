@@ -10,6 +10,7 @@ The agent controller is the REST service that runs next to each CREDEBL agent (d
 * Encrypted key import - how to send a private key to the agent safely, without plain text.
 * Import did:web from an authority - use a did:web that is created and hosted by someone else, for example a government agency.
 * did:x509 - import a CA issued certificate chain and use it as a DID, to sign and verify SD-JWT VC credentials.
+* [Signing keys and credential formats](signing-key-types.md) - which DID key types can sign JSON-LD, JWT and SD-JWT credentials.
 * KMS backends - where the agent stores each key (Askar, Node or OpenBao) and how to check it.
 * X.509 issuance and holder errors - full chain in mDoc and SD-JWT, mDoc dates, certificate name format and readable wallet errors.
 * Issuer trust for holders - enforce the ecosystem DID issuer trust list and let holders accept or reject credentials from issuers the ecosystem does not recognise.

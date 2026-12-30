@@ -43,6 +43,7 @@
   * [Encrypted key import](references/agent-controller-apis/encrypted-key-import.md)
   * [Import did:web from an authority](references/agent-controller-apis/import-did-web-from-an-authority.md)
   * [did:x509](references/agent-controller-apis/did-x509.md)
+  * [Signing keys and credential formats](references/agent-controller-apis/signing-key-types.md)
   * [KMS backends](references/agent-controller-apis/kms-backends.md)
   * [X.509 issuance and holder errors](references/agent-controller-apis/x.509-issuance-and-holder-errors.md)
   * [DID issuer trust list](references/agent-controller-apis/issuer-trust.md)
